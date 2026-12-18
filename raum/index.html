@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ausstellungsraum 3D</title>
+<meta name="claude:search" content="Interaktiver 3D-Entwurf eines kleinen Ausstellungsraums mit drei Stationen: Hologramm-Vitrine mit Goldplatte, Münzvitrine mit Zeichnung, Vitrine mit Kanne und Fuss als 3D-Modell. Man dreht den Raum, wechselt zu Grundriss oder Rundgang und klickt Poster, Videos und Vitrinen an. Dunkles Layout, wie ein Museumsplaner oder Raumsimulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: Befehlsspalte links, 3D-Raum rechts; ein einziges Thema (Raum in Dämmerung). */
+:root{
+  color-scheme: dark;
+  --ground:#171c22;
+  --panel:#1f262e;
+  --line:#34404c;
+  --ink:#e9edf1;
+  --muted:#9aa7b4;
+  --accent:#d9b24a;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.45}
+.app{display:grid;grid-template-columns:340px 1fr;height:100%}
+.side{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:18px 16px 24px;display:flex;flex-direction:column;gap:18px}
+.stage{position:relative;min-width:0;min-height:0}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1{font-size:19px;font-weight:600;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0}
+h2{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:7px 10px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#1a1608;font-weight:600}
+.stations{display:flex;flex-direction:column;gap:4px}
+.st{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:center;text-align:left;padding:7px 8px;border-color:transparent}
+.st:hover{border-color:var(--line)}
+.st[aria-current="true"]{border-color:var(--accent);background:rgba(217,178,74,.08)}
+.dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-mono);font-size:12px;font-weight:500;color:#14181d}
+.st b{display:block;font-weight:600}
+.st span.d{display:block;color:var(--muted);font-size:12.5px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px}
+.card h3{margin:0 0 2px;font-size:15px;font-weight:600}
+.chip{display:inline-block;font-family:var(--font-mono);font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);margin:4px 4px 6px 0}
+.card p{margin:6px 0 0}
+.card .do{color:var(--muted)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;vertical-align:-1px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+input[type=number]{font-family:var(--font-mono);font-size:13px;background:var(--ground);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+.hint{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+textarea{width:100%;height:150px;background:var(--ground);color:var(--ink);border:1px solid var(--line);border-radius:6px;font-family:var(--font-mono);font-size:11.5px;padding:8px;resize:vertical}
+.hud{position:absolute;left:14px;bottom:12px;font-family:var(--font-mono);font-size:12px;color:var(--muted);background:rgba(23,28,34,.78);padding:5px 9px;border-radius:6px;pointer-events:none;max-width:calc(100% - 28px)}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12.5px;transform:translate(12px,12px);white-space:nowrap;display:none}
+.tour{position:absolute;right:14px;top:12px;display:none;gap:6px;background:rgba(23,28,34,.78);padding:6px;border-radius:8px}
+.tour.on{display:flex}
+.fail{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:var(--muted)}
+.note{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+/* Einbettung in die Ausstellungsseite (?embed): Raum oben, Befehle darunter, ohne Bearbeitungsfunktionen */
+body.embed .app{grid-template-columns:1fr;grid-template-rows:62% 38%}
+body.embed .side{border-right:0;border-top:1px solid var(--line);padding:12px 14px;gap:12px}
+body.embed .stage{grid-row:1}
+body.embed .side{grid-row:2}
+body.embed header,body.embed #editSec,body.embed #legendSec{display:none}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr;grid-template-rows:52% 48%}
+  .stage{grid-row:1}
+  .side{grid-row:2;border-right:0;border-top:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <header>
+      <h1>Gesetzt. Geprägt. Geritzt.</h1>
+      <p class="sub">Entwurf des Raums für die temporäre Ausstellung: drei Stationen, drei Zeichen, die die Vitrine verbirgt. Poster, Videos und die Modelle von Kanne und Fuss sind die echten Arbeitsergebnisse des Projekts.</p>
+    </header>
+
+    <section>
+      <h2>Ansicht</h2>
+      <div class="row" id="views">
+        <button type="button" data-view="3d" aria-pressed="true">3D</button>
+        <button type="button" data-view="plan" aria-pressed="false">Grundriss</button>
+        <button type="button" data-view="tour" aria-pressed="false">Rundgang</button>
+      </div>
+      <p class="hint" id="viewHint">Ziehen zum Drehen, Mausrad zum Zoomen. Element anklicken für Details.</p>
+    </section>
+
+    <section>
+      <h2>Stationen</h2>
+      <div class="stations" id="stations"></div>
+    </section>
+
+    <section class="card" id="detail" aria-live="polite"></section>
+
+    <section id="legendSec">
+      <h2>Legende</h2>
+      <div class="legend" id="legend"></div>
+      <p class="note">Noch als einfache Platzhalter gezeichnet: die Münze und ihr 3D-Druck, die Granulationsplatte und die QR-Codes der Münze und der Platte. Dafür liegen keine geeigneten Modelle vor.</p>
+    </section>
+
+    <section id="editSec">
+      <h2>Bearbeiten</h2>
+      <div class="nums">
+        <label for="rw">Breite m<input id="rw" type="number" min="5" max="20" step="0.5"></label>
+        <label for="rd">Tiefe m<input id="rd" type="number" min="4" max="20" step="0.5"></label>
+        <label for="rh">Höhe m<input id="rh" type="number" min="2.2" max="6" step="0.1"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" id="moveBtn" aria-pressed="false">Elemente verschieben</button>
+        <button type="button" id="rotBtn">15° drehen</button>
+        <button type="button" id="cfgBtn">CONFIG anzeigen</button>
+      </div>
+      <p class="hint">Zum Verschieben «Elemente verschieben» aktivieren (wechselt zum Grundriss) und ziehen. «Drehen» dreht das gewählte Element. CONFIG ist der Datenblock, den man in den Code einfügt, um die Anordnung zu speichern.</p>
+      <div id="cfgBox" hidden>
+        <textarea id="cfgText" readonly aria-label="CONFIG des Raums als JSON"></textarea>
+        <div class="row" style="margin-top:6px"><button type="button" id="copyBtn">Kopieren</button><span class="hint" id="copyMsg" style="margin:6px 0 0"></span></div>
+      </div>
+    </section>
+  </aside>
+
+  <main class="stage">
+    <canvas id="scene" aria-label="3D-Modell des Ausstellungsraums"></canvas>
+    <div class="tour" id="tourBar">
+      <button type="button" id="prevBtn">Zurück</button>
+      <button type="button" id="nextBtn">Weiter</button>
+    </div>
+    <div class="hud" id="hud"></div>
+    <div class="tip" id="tip"></div>
+    <div class="fail" id="fail">Das 3D-Modell konnte nicht geladen werden. Nötig sind ein Browser mit WebGL und Zugriff auf die Bibliothek three.js.</div>
+  </main>
+</div>
+
+<script>if (location.protocol === "file:") document.write('<script src="media/offline.js"><\/script>');</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="lib/PLYLoader.js"></script>
+<script src="media/models.js"></script>
+<script>
+"use strict";
+if (/[?&]embed/.test(location.search)) document.body.classList.add("embed");
+var MEDIA = "media/";
+/* Adresse einer Mediendatei. Beim lokalen Öffnen (file://) blockiert der Browser Dateien als WebGL-Textur;
+   dann kommen die Medien aus media/offline.js (Bilder als data:-URL, Videos als blob:-URL). */
+var _off = {};
+function mediaSrc(name){
+  var o = window.OFFLINE && window.OFFLINE[name];
+  if (!o) return MEDIA + name;
+  if (_off[name]) return _off[name];
+  var bin = atob(o[1]), buf = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return (_off[name] = /^video/.test(o[0]) ? URL.createObjectURL(new Blob([buf], { type: o[0] })) : "data:" + o[0] + ";base64," + o[1]);
+}
+
+/* =====================================================================
+   CONFIG: alles, was den Raum beschreibt. Hier ändern und neu laden.
+   Einheiten: Meter. Ursprung in der Raummitte. x = Osten, z = Süden.
+   rot = Grad um die senkrechte Achse; 0 = Front nach Süden.
+   img = Bild des Posters, video = Videodatei, model = 3D-Modell (PLY), qrimg = echter QR-Code.
+   ===================================================================== */
+var CONFIG = {
+  room: { w: 9, d: 6.5, h: 3 },
+  door: { x: -3.3, w: 1.0 },            // an der Südwand
+  dark: { x: -3.0, z: -2.0, w: 2.8, d: 2.6 }, // abgedunkelte Zone für das Hologramm
+  items: [
+    /* ---- Station 1: Gesetzt (Goldplatte). Das Original ist NICHT ausgestellt. ---- */
+    { id:"h1", st:1, type:"holo", anchor:true, name:"Hologramm-Vitrine: Anhängerplatte (Pepper's Ghost)", pos:[-2.8,-2.35], rot:0, size:[0.7,0.6],
+      video:"hologramm-kachel.mp4", screenVideo:"goldplatte-hologramm.mp4",
+      it:"Monitor oben, Scheibe im 45°-Winkel, schwarzes Gehäuse. Auf dem Monitor läuft das Hologramm-Video: vier Ansichten der sich drehenden Platte, die sich in der Pyramide zu einem frei schwebenden Bild vereinen. Das Original ist nicht ausgestellt: Das Hologramm ist das Objekt.",
+      fa:"Sieht die Platte frei im Raum schweben und sich drehen." },
+    { id:"s1", st:1, type:"screen", wall:true, name:"Bildschirm: Video der sich drehenden Anhängerplatte", pos:[-4.46,0.55], rot:90, size:[0.9,0.55],
+      video:"goldplatte-drehung.mp4",
+      it:"Wandmonitor mit dem Video der Goldplatte, die sich in einer Schleife von 12 Sekunden langsam hin und her dreht. Das Video zeigt das 3D-Modell mit Licht von der Seite, sodass das Relief lesbar wird.",
+      fa:"Sieht die Platte von der Seite beleuchtet, ohne sie anfassen zu können." },
+    { id:"p1", st:1, type:"panel", kind:"ortho", img:"ortho-platte.jpg", bg:"#14181d", cred:"Orthomosaik aus dem 3D-Modell, Ausschnitt", ptitle:"Orthomosaik der Anhängerplatte", psub:"Inv. 4998 · Original nicht ausgestellt",
+      name:"Poster: Orthomosaik der Platte", pos:[-4.46,-2.0], rot:90, size:[1.4,1.0],
+      it:"Poster mit dem hochauflösenden Orthomosaik der Platte. Es zeigt Kügelchen und Lötstellen über die ganze Fläche im gleichen Massstab.",
+      fa:"Liest die Granulation gut lesbar, ohne das Original." },
+    { id:"t1", st:1, type:"plinth", opt:true, name:"3D-Druck eines Ausschnitts der Granulation (optional)", pos:[-3.95,-0.95], rot:90, size:[0.45,0.45], obj:"tile",
+      it:"3D-Druck eines kleinen, stark vergrösserten Ausschnitts der Granulation. Noch offen: Reicht der Scan der Kügelchen nicht aus, entfällt er.",
+      fa:"Ertastet die vergrösserten Kügelchen." },
+    { id:"w1", st:1, type:"wall", name:"Trennwand (Abdunkelung)", pos:[-1.55,-2.5], rot:90, size:[1.5,2.2],
+      it:"Mobile schwarze Wand, die Station 1 abdunkelt; für das Hologramm nötig.", fa:"" },
+
+    /* ---- Station 2: Geprägt (Münze) ---- */
+    { id:"v2", st:2, type:"vitrine", anchor:true, name:"Stater des Kroisos (Inv. 4436)", pos:[-0.2,-1.7], rot:0, size:[0.5,0.5], obj:"coin",
+      it:"Die echte Münze, allein, mit streifendem Licht und ohne Lupe. Silber, 10,7 g.",
+      fa:"Sieht, wie klein das Original ist." },
+    { id:"t2", st:2, type:"plinth", name:"3D-Druck der Münze auf drehbarem Zapfen", pos:[0.9,-1.7], rot:0, size:[0.45,0.45], obj:"bigcoin",
+      it:"Stark vergrösserter 3D-Druck auf einem Zapfen, den man von Hand dreht. Ersetzt die Lupe.",
+      fa:"Dreht die Münze und sieht Vorder- und Rückseite." },
+    { id:"p2", st:2, type:"panel", kind:"drawing", img:"zeichnung-muenze.png", bg:"#ffffff", cred:"Zeichnung nach Foto: Vito Ferrara, 2026", ptitle:"Rekonstruktion des Münzbildes", psub:"Archäologische Zeichnung · Inv. 4436",
+      name:"Poster: archäologische Zeichnung der Münze", pos:[0.35,-3.21], rot:0, size:[1.1,1.3],
+      it:"Poster mit der archäologischen Zeichnung der Münzvorderseite: durchgezogene Linien für die markanten Konturen, gestrichelte für abgenutzte oder unsichere Partien.",
+      fa:"Vergleicht die Zeichnung mit der Münze und dem Druck." },
+
+    /* ---- Station 3: Geritzt (Oinochoe) ---- */
+    { id:"p3a", st:3, type:"panel", kind:"unwrap", img:"abrollung-kanne.jpg", bg:"#1d1d20", cred:"Abrollung aus dem 3D-Modell (GigaMesh)", ptitle:"Abrollung der Bemalung", psub:"GigaMesh · Inv. 3637",
+      name:"Poster: Abrollung der Bemalung (GigaMesh)", pos:[4.46,-2.0], rot:270, size:[1.7,1.0],
+      it:"Poster mit der abgerollten Bemalung des Gefässes (Abrollung in GigaMesh): Der ganze Fries ist zu sehen, ohne das Gefäss zu drehen.",
+      fa:"Liest das gesamte Dekor in einer einzigen Ansicht." },
+    { id:"p3b", st:3, type:"panel", kind:"msii", img:"fuss-graffito-detail.jpg", bg:"#12161b", cred:"Ausschnitt des Fussmodells, Kontrast verstärkt", ptitle:"Die Inschrift unter dem Fuss", psub:"MSII-Filter · Graffito",
+      name:"Poster: MSII der Inschrift unter dem Fuss", pos:[4.46,-0.55], rot:270, size:[0.9,1.2],
+      it:"Poster mit der eingeritzten Inschrift unter dem Fuss, mit dem MSII-Filter von GigaMesh lesbar gemacht.",
+      fa:"Liest die Buchstaben, die mit blossem Auge nicht zu sehen sind." },
+    { id:"s3", st:3, type:"screen", name:"Interaktives Tablet: die Figuren und wer sie sind", pos:[3.4,0.15], rot:270, size:[0.5,0.35],
+      img:"abrollung-kanne.jpg", bg:"#15181c",
+      it:"Tablet auf einem Ständer mit dem Bild des Gefässes: Tippt man auf eine Figur, wird sie hervorgehoben und erklärt (wer sie ist, was sie tut).",
+      fa:"Tippt auf eine Figur und liest, wer sie ist." },
+    { id:"v3", st:3, type:"vitrine", anchor:true, name:"Kanne des Schuwalow-Malers (Inv. 3637)", pos:[3.4,1.15], rot:270, size:[0.6,0.6], obj:"vase",
+      model:"models/vase_lo.ply", speed:0.25, qrimg:"qr-kanne.png",
+      it:"Die Oinochoe aufrecht. Attisch rotfigurig, 430–425 v. Chr., H 22,4 cm. Im Modell steht das echte 3D-Modell (Kanne mit Fuss, stark vereinfacht), das sich langsam dreht.",
+      fa:"Sieht das ganze Gefäss. Das Graffito unter dem Fuss ist nicht zu sehen." },
+    { id:"t3", st:3, type:"plinth", name:"3D-Druck des Fusses 1:1", pos:[3.4,2.35], rot:270, size:[0.45,0.45], obj:"foot",
+      model:"models/foot_lo.ply", speed:0.4, qrimg:"qr-fuss.png",
+      it:"3D-Druck des Fusses allein, zum In-die-Hand-Nehmen und Umdrehen: die Geste, die mit dem Original nicht erlaubt ist. Im Modell steht das echte 3D-Modell des Fusses im Massstab 1:1.",
+      fa:"Dreht den Fuss um und findet die Inschrift." }
+  ],
+  path: [[-3.3,3.0],[-3.3,1.0],[-3.0,-0.45],[-1.2,-0.5],[0.2,-0.6],[1.8,-0.2],[2.2,0.9],[1.6,2.3],[0,2.6],[-1.6,2.7],[-3.3,3.0]]
+};
+
+/* Stationen: deutscher Titel für die Ausstellung, Kurzbeschreibung. n = angezeigte Nummer. */
+var STATIONS = [
+  { n:1, col:"#d9b24a", de:"Gesetzt",  it:"Goldplatte: Hologramm und Granulation",  cam:[-2.8,1.6,-0.1], tgt:[-3.0,1.2,-2.3] },
+  { n:2, col:"#c3ccd6", de:"Geprägt",  it:"Stater des Kroisos: Münze und 3D-Druck", cam:[0.4,1.6,0.3],   tgt:[0.3,1.1,-2.3] },
+  { n:3, col:"#cf6e45", de:"Geritzt",  it:"Oinochoe: Bemalung, Fuss, Inschrift",    cam:[1.2,1.6,0.8],   tgt:[3.8,1.2,0.4] }
+];
+function stn(n){ for (var i = 0; i < STATIONS.length; i++) if (STATIONS[i].n === n) return STATIONS[i]; return STATIONS[0]; }
+var TYPES = {
+  vitrine:{ it:"Vitrine mit Original",   col:"#7fb7d9" },
+  panel:  { it:"Poster",                 col:"#e9edf1" },
+  holo:   { it:"Hologramm",              col:"#d9b24a" },
+  plinth: { it:"3D-Druck zum Anfassen",  col:"#6fb39d" },
+  screen: { it:"Bildschirm / Tablet",    col:"#7c9cff" },
+  wall:   { it:"Mobile Wand",            col:"#4a5562" },
+  qr:     { it:"QR → Sketchfab (an jeder Vitrine und jedem Druck)", col:"#ffffff" },
+  opt:    { it:"Optional (halbtransparent)", col:"#8a949e" }
+};
+
+/* ============================ Szene ============================ */
+var canvas = document.getElementById("scene");
+var stage = canvas.parentElement;
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var renderer, scene, camera, controls, roomGroup, itemGroups = {}, pickables = [], videos = [];
+var selectedId = null, mode = "3d", moving = false, tourIx = 0, tween = null;
+
+function fail(){ document.getElementById("fail").style.display = "grid"; }
+
+if (!window.THREE) { fail(); } else { try { init(); } catch (e) { console.error(e); fail(); } }
+
+function init(){
+  renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x171c22);
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x171c22, 22, 48);
+  camera = new THREE.PerspectiveCamera(50, 1, 0.05, 100);
+  controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.dampingFactor = 0.12;
+  controls.maxPolarAngle = Math.PI * 0.495;
+  controls.minDistance = 0.5; controls.maxDistance = 30;
+
+  scene.add(new THREE.HemisphereLight(0xdfe8f2, 0x2a2f36, 0.75));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(4, 8, 6); scene.add(sun);
+
+  buildRoom(); buildItems(); buildUI(); setView("3d", true); select("h1", false);
+  window.addEventListener("resize", resize); resize();
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointerdown", function(){ if (!reduceMotion) videos.forEach(function(v){ if (v.paused) playV(v); }); });
+  requestAnimationFrame(loop);
+}
+
+function resize(){
+  var w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+
+function mat(color, opts){ var o = { color: color, roughness: 0.85, metalness: 0 }; if (opts) for (var k in opts) o[k] = opts[k]; return new THREE.MeshStandardMaterial(o); }
+function box(w, h, d, m){ return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); }
+
+/* ---------- Raum: Boden, Wände, Tür, Raster 1 m, Rundgang ---------- */
+function buildRoom(){
+  if (roomGroup) scene.remove(roomGroup);
+  roomGroup = new THREE.Group(); scene.add(roomGroup);
+  var R = CONFIG.room;
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(R.w, R.d), mat(0x59626c, { roughness: 0.95 }));
+  floor.rotation.x = -Math.PI / 2; roomGroup.add(floor);
+
+  var pts = [];
+  for (var x = Math.ceil(-R.w / 2); x <= R.w / 2; x++) pts.push(x, 0.004, -R.d / 2, x, 0.004, R.d / 2);
+  for (var z = Math.ceil(-R.d / 2); z <= R.d / 2; z++) pts.push(-R.w / 2, 0.004, z, R.w / 2, 0.004, z);
+  var gg = new THREE.BufferGeometry(); gg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  roomGroup.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x6d7782, transparent: true, opacity: 0.55 })));
+
+  var shell = new THREE.Mesh(new THREE.BoxGeometry(R.w, R.h, R.d), mat(0xcfd6dd, { side: THREE.BackSide, roughness: 1 }));
+  shell.position.y = R.h / 2 + 0.001; roomGroup.add(shell);
+  var edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(R.w, R.h, R.d)), new THREE.LineBasicMaterial({ color: 0x8794a1 }));
+  edges.position.y = R.h / 2; roomGroup.add(edges);
+
+  var D = CONFIG.dark;
+  var dz = new THREE.Mesh(new THREE.PlaneGeometry(D.w, D.d), new THREE.MeshBasicMaterial({ color: 0x15191e, transparent: true, opacity: 0.55 }));
+  dz.rotation.x = -Math.PI / 2; dz.position.set(D.x, 0.006, D.z); roomGroup.add(dz);
+
+  var door = box(CONFIG.door.w, 2.05, 0.03, mat(0x3a4450));
+  door.position.set(CONFIG.door.x, 1.025, R.d / 2 - 0.015); roomGroup.add(door);
+  var mark = textSprite("Eingang / Ausgang", "#e9edf1", 0.22);
+  mark.position.set(CONFIG.door.x, 2.3, R.d / 2 - 0.1); roomGroup.add(mark);
+
+  var pp = CONFIG.path.map(function(p){ return new THREE.Vector3(p[0], 0.012, p[1]); });
+  var pg = new THREE.BufferGeometry().setFromPoints(pp);
+  var line = new THREE.Line(pg, new THREE.LineDashedMaterial({ color: 0xd9b24a, dashSize: 0.18, gapSize: 0.12 }));
+  line.computeLineDistances(); roomGroup.add(line);
+  for (var i = 0; i < pp.length - 1; i++){
+    var a = pp[i], b = pp[i + 1], mid = a.clone().lerp(b, 0.5);
+    var cone = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 3), new THREE.MeshBasicMaterial({ color: 0xd9b24a }));
+    cone.position.copy(mid); cone.position.y = 0.02;
+    cone.rotation.x = Math.PI / 2; cone.rotation.z = -Math.atan2(b.x - a.x, b.z - a.z);
+    cone.scale.y = 1; cone.scale.z = 0.25; roomGroup.add(cone);
+  }
+
+  var q1 = textSprite(R.w.toFixed(1).replace(".", ",") + " m", "#9aa7b4", 0.26); q1.position.set(0, 0.05, R.d / 2 + 0.45); roomGroup.add(q1);
+  var q2 = textSprite(R.d.toFixed(1).replace(".", ",") + " m", "#9aa7b4", 0.26); q2.position.set(R.w / 2 + 0.6, 0.05, 0); roomGroup.add(q2);
+  var north = textSprite("N", "#9aa7b4", 0.3); north.position.set(0, 0.05, -R.d / 2 - 0.4); roomGroup.add(north);
+}
+
+/* ---------- Texte, QR, Bilder und Videos als Textur ---------- */
+function textSprite(text, color, height){
+  var c = document.createElement("canvas"), g = c.getContext("2d"), fs = 64;
+  g.font = "500 " + fs + "px IBM Plex Sans, system-ui, sans-serif";
+  var w = Math.ceil(g.measureText(text).width) + 24; c.width = w; c.height = fs + 24;
+  g = c.getContext("2d"); g.font = "500 " + fs + "px IBM Plex Sans, system-ui, sans-serif";
+  g.fillStyle = color; g.textBaseline = "middle"; g.fillText(text, 12, c.height / 2);
+  var t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter;
+  var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
+  s.scale.set(height * c.width / c.height, height, 1); s.renderOrder = 5; return s;
+}
+function badge(n, col){
+  var c = document.createElement("canvas"); c.width = c.height = 128; var g = c.getContext("2d");
+  g.fillStyle = col; g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#14181d"; g.font = "600 72px IBM Plex Mono, monospace"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(n), 64, 70);
+  var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+  s.scale.set(0.42, 0.42, 1); s.renderOrder = 6; return s;
+}
+var qrTex = null;
+function qrTexture(){   // Platzhalter-QR (kein gültiger Code)
+  if (qrTex) return qrTex;
+  var n = 21, px = 6, c = document.createElement("canvas"); c.width = c.height = (n + 2) * px; var g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#111";
+  var seed = 7; function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (rnd() > 0.52) g.fillRect((x + 1) * px, (y + 1) * px, px, px);
+  [[0,0],[n-7,0],[0,n-7]].forEach(function(p){
+    g.fillStyle = "#fff"; g.fillRect((p[0] + 1) * px - 1, (p[1] + 1) * px - 1, 7 * px + 2, 7 * px + 2);
+    g.fillStyle = "#111"; g.fillRect((p[0] + 1) * px, (p[1] + 1) * px, 7 * px, 7 * px);
+    g.fillStyle = "#fff"; g.fillRect((p[0] + 2) * px, (p[1] + 2) * px, 5 * px, 5 * px);
+    g.fillStyle = "#111"; g.fillRect((p[0] + 3) * px, (p[1] + 3) * px, 3 * px, 3 * px);
+  });
+  qrTex = new THREE.CanvasTexture(c); qrTex.magFilter = THREE.NearestFilter; return qrTex;
+}
+function qr(size, url){
+  var map;
+  if (url){ map = new THREE.TextureLoader().load(mediaSrc(url)); map.magFilter = THREE.NearestFilter; map.minFilter = THREE.LinearFilter; }
+  else map = qrTexture();
+  return new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: map }));
+}
+
+/* Bild in eine Fläche einpassen (ganz sichtbar, Rand in der Hintergrundfarbe) */
+function fitDraw(g, im, x, y, w, h){
+  var s = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+  g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+function imageTexture(url, w, h, bg){
+  var cw = 1024, ch = Math.max(128, Math.round(cw * h / w));
+  var c = document.createElement("canvas"); c.width = cw; c.height = ch;
+  var g = c.getContext("2d"); g.fillStyle = bg || "#15181c"; g.fillRect(0, 0, cw, ch);
+  var t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter;
+  var im = new Image(); im.onload = function(){ fitDraw(g, im, 0, 0, cw, ch); t.needsUpdate = true; }; im.src = mediaSrc(url);
+  return t;
+}
+function playV(v){ var p = v.play(); if (p && p.catch) p.catch(function(){}); }
+function videoTexture(url){
+  var v = document.createElement("video");
+  v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.crossOrigin = "anonymous";
+  v.src = mediaSrc(url); videos.push(v);
+  v.addEventListener("loadeddata", function(){ if (reduceMotion) v.currentTime = 0.1; else playV(v); });
+  var t = new THREE.VideoTexture(v); t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.format = THREE.RGBFormat;
+  return t;
+}
+/* Fläche eines Bildschirms: Video, Bild oder einfache Farbe */
+function screenMaterial(it, w, h, fallback){
+  if (it.video) return new THREE.MeshBasicMaterial({ map: videoTexture(it.video) });
+  if (it.img) return new THREE.MeshBasicMaterial({ map: imageTexture(it.img, w, h, it.bg) });
+  return new THREE.MeshBasicMaterial({ color: fallback });
+}
+
+/* ---------- Platzhalter-Objekte (nur wo es noch kein echtes Modell gibt) ---------- */
+function proxy(kind){
+  var g = new THREE.Group(), m;
+  if (kind === "coin"){        // ca. 2 cm: bewusst fast unsichtbar
+    m = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.004, 24), mat(0xd5dbe2, { metalness: 0.9, roughness: 0.3 }));
+    m.rotation.x = Math.PI / 2.6; m.position.y = 0.035; g.add(m);
+    var st = box(0.05, 0.02, 0.05, mat(0x20262d)); st.position.y = 0.01; g.add(st);
+  } else if (kind === "vase"){   // Platzhalter, bis das Modell geladen ist (H 22,4 cm)
+    var pr = [[0,0],[0.0395,0],[0.0395,0.012],[0.03,0.02],[0.045,0.05],[0.072,0.1],[0.066,0.14],[0.04,0.165],[0.032,0.18],[0.048,0.194],[0.044,0.194]]
+      .map(function(p){ return new THREE.Vector2(p[0], p[1]); });
+    m = new THREE.Mesh(new THREE.LatheGeometry(pr, 32), mat(0x1b1b1d, { roughness: 0.35, metalness: 0.2 })); g.add(m);
+  } else if (kind === "bigcoin"){ // stark vergrösserter Druck auf drehbarem Zapfen (Platzhalter)
+    var base = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 32), mat(0x333a42)); base.position.y = 0.01; g.add(base);
+    var pin = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 10), mat(0x333a42)); pin.position.y = 0.11; g.add(pin);
+    var disc = new THREE.Group(); disc.position.y = 0.3;
+    m = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 40), mat(0xc9d0d8, { metalness: 0.6, roughness: 0.45 }));
+    m.rotation.x = Math.PI / 2; disc.add(m);
+    var sq1 = box(0.07, 0.07, 0.008, mat(0x8b949e)); sq1.position.set(-0.03, 0.02, 0.022); disc.add(sq1);
+    var sq2 = box(0.05, 0.05, 0.008, mat(0x8b949e)); sq2.position.set(0.05, -0.04, 0.022); disc.add(sq2);
+    g.add(disc); g.userData.spin = disc;
+  } else if (kind === "tile"){    // Tastplatte 25:1
+    var base2 = box(0.26, 0.02, 0.26, mat(0xc8a544, { metalness: 0.4, roughness: 0.6 })); base2.position.y = 0.01; g.add(base2);
+    var sg = new THREE.SphereGeometry(0.0085, 8, 6), sm = mat(0xe6c25a, { metalness: 0.5, roughness: 0.45 });
+    for (var i = 0; i < 12; i++) for (var j = 0; j < 12; j++){
+      if ((i + j) % 5 === 4) continue;
+      var s = new THREE.Mesh(sg, sm); s.position.set(-0.11 + i * 0.02, 0.026, -0.11 + j * 0.02); g.add(s);
+    }
+  } else if (kind === "foot"){    // Platzhalter, bis das Modell geladen ist
+    m = new THREE.Mesh(new THREE.CylinderGeometry(0.0395, 0.0395, 0.02, 32), mat(0xb9623a, { roughness: 0.7 })); m.position.y = 0.01; g.add(m);
+  }
+  return g;
+}
+/* Echtes 3D-Modell (PLY mit Vertexfarben, vereinfacht) ersetzt den Platzhalter; dreht sich langsam */
+function attachModel(parent, holder, url, speed){
+  var raw = window.MODEL_DATA && window.MODEL_DATA[url];
+  if (!raw) return;
+  var bin = atob(raw), buf = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  (function(geo){
+    geo.computeVertexNormals();
+    var mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.08, side: THREE.DoubleSide }));
+    var pivot = new THREE.Group(); pivot.add(mesh); pivot.userData.speed = speed || 0.25;
+    while (holder.children.length) holder.remove(holder.children[0]);
+    holder.add(pivot); parent.userData.spin = pivot;
+  })(new THREE.PLYLoader().parse(buf.buffer));
+}
+
+/* ---------- Poster: Titel, echtes Bild, Quellenzeile ---------- */
+function posterTex(it, pw, ph){
+  var cw = 1024, ch = Math.max(256, Math.round(cw * ph / pw));
+  var c = document.createElement("canvas"); c.width = cw; c.height = ch;
+  var g = c.getContext("2d"), F = "IBM Plex Sans, system-ui, sans-serif", m = Math.round(cw * 0.04);
+  g.fillStyle = "#f2f4f6"; g.fillRect(0, 0, cw, ch);
+  var fs = Math.round(cw * 0.055);
+  g.textBaseline = "top"; g.fillStyle = "#1c2128";
+  do { g.font = "600 " + fs + "px " + F; fs -= 2; } while (g.measureText(it.ptitle).width > cw - 2 * m && fs > 18);
+  g.fillText(it.ptitle, m, m * 0.8);
+  var fs2 = Math.round(cw * 0.032); g.font = "400 " + fs2 + "px " + F; g.fillStyle = "#5a6672";
+  g.fillText(it.psub, m, m * 0.8 + fs * 1.35);
+  var ax = m, ay = m * 0.8 + fs * 1.35 + fs2 * 1.9, aw = cw - 2 * m, ah = ch - ay - m * 1.7;
+  g.fillStyle = it.bg || "#14181d"; g.fillRect(ax, ay, aw, ah);
+  g.fillStyle = "#6c7782"; g.font = "400 " + Math.round(cw * 0.024) + "px " + F; g.textAlign = "right"; g.textBaseline = "top";
+  g.fillText(it.cred || "", cw - m, ch - m * 1.1);
+  g.textAlign = "left";
+  var t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; t.anisotropy = 4;
+  var im = new Image();
+  im.onload = function(){ g.save(); g.beginPath(); g.rect(ax, ay, aw, ah); g.clip(); fitDraw(g, im, ax, ay, aw, ah); g.restore(); t.needsUpdate = true; };
+  im.src = mediaSrc(it.img);
+  return t;
+}
+
+/* ---------- Konstruktoren der Elemente (Front = +z lokal) ---------- */
+function buildItem(it){
+  var g = new THREE.Group(), col = stn(it.st).col, w = it.size[0], d = it.size[1];
+  var solid = [];
+  function add(m){ g.add(m); solid.push(m); return m; }
+
+  if (it.type === "vitrine"){
+    var pl = add(box(w, 0.95, d, mat(0x2a313a))); pl.position.y = 0.475;
+    var top = add(box(w, 0.012, d, mat(0x14171b))); top.position.y = 0.956;
+    var gh = it.obj === "vase" ? 0.5 : 0.35;
+    var glass = box(w - 0.02, gh, d - 0.02, new THREE.MeshStandardMaterial({ color: 0x9fd0ee, transparent: true, opacity: 0.16, roughness: 0.05, depthWrite: false }));
+    glass.position.y = 0.962 + gh / 2; g.add(glass);
+    var ge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w - 0.02, gh, d - 0.02)), new THREE.LineBasicMaterial({ color: 0x7fb7d9 }));
+    ge.position.copy(glass.position); g.add(ge);
+    var o = proxy(it.obj); o.position.y = 0.962; g.add(o);
+    if (it.model) attachModel(g, o, it.model, it.speed);
+    var lamp = new THREE.SpotLight(0xfff1d6, 0.9, 2.2, 0.5, 0.6); lamp.position.set(0, 2.2, 0.2); lamp.target = o; g.add(lamp);
+    var lab = add(box(0.2, 0.12, 0.006, mat(0xf1f3f5))); lab.position.set(-w / 2 + 0.12, 0.8, d / 2 + 0.004);
+    var q = qr(0.075, it.qrimg); q.position.set(w / 2 - 0.07, 0.8, d / 2 + 0.008); g.add(q);
+    var strip = add(box(w, 0.03, 0.008, mat(col, { emissive: col, emissiveIntensity: 0.35 }))); strip.position.set(0, 0.93, d / 2 + 0.004);
+  }
+  else if (it.type === "panel"){
+    var h = d, y0 = 1.5;
+    var b = add(box(w, h, 0.03, mat(0xf2f4f6))); b.position.set(0, y0, 0.02);
+    var hb = add(box(w, 0.12, 0.034, mat(col, { emissive: col, emissiveIntensity: 0.25 }))); hb.position.set(0, y0 + h / 2 - 0.06, 0.021);
+    if (it.kind){
+      var pw = w - 0.04, ph = h - 0.16;
+      var pp = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: posterTex(it, pw, ph) }));
+      pp.position.set(0, y0 - 0.07, 0.0365); g.add(pp);
+    }
+  }
+  else if (it.type === "plinth"){
+    var p = add(box(w, 0.9, d, mat(0xdfe4e8))); p.position.y = 0.45;
+    var ring = add(box(w + 0.01, 0.04, d + 0.01, mat(0x6fb39d, { emissive: 0x6fb39d, emissiveIntensity: 0.3 }))); ring.position.y = 0.88;
+    var o2 = proxy(it.obj); o2.position.y = 0.9; g.add(o2); if (o2.userData.spin) g.userData.spin = o2.userData.spin;
+    if (it.model) attachModel(g, o2, it.model, it.speed);
+    var q3 = qr(0.075, it.qrimg); q3.position.set(0, 0.7, d / 2 + 0.004); g.add(q3);
+  }
+  else if (it.type === "holo"){
+    var bs = add(box(w, 0.9, d, mat(0x101317))); bs.position.y = 0.45;
+    var back = add(box(w, 0.6, 0.02, mat(0x0c0e11))); back.position.set(0, 1.2, -d / 2 + 0.01);
+    var sl = add(box(0.02, 0.6, d, mat(0x0c0e11))); sl.position.set(-w / 2 + 0.01, 1.2, 0);
+    var sr = add(box(0.02, 0.6, d, mat(0x0c0e11))); sr.position.set(w / 2 - 0.01, 1.2, 0);
+    var mon = add(box(w, 0.05, d, mat(0x0c0e11))); mon.position.y = 1.525;
+    // Monitor: Video mit den vier Ansichten (16:9)
+    var sw = w - 0.08, shh = sw * 9 / 16;
+    var scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, shh), it.screenVideo ? new THREE.MeshBasicMaterial({ map: videoTexture(it.screenVideo) }) : new THREE.MeshBasicMaterial({ color: 0xf2cf6a }));
+    scr.rotation.x = -Math.PI / 2; scr.position.y = 1.5515; g.add(scr);
+    // durchsichtige Scheibe im 45°-Winkel
+    var pane = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.06, 0.78), new THREE.MeshStandardMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+    pane.rotation.x = -Math.PI / 4; pane.position.set(0, 1.2, 0); g.add(pane);
+    // das schwebende Bild: Kachel-Video mit schwarzem Hintergrund, additiv gemischt
+    var gmat = it.video ? new THREE.MeshBasicMaterial({ map: videoTexture(it.video), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+                        : new THREE.MeshBasicMaterial({ color: 0xffd766, transparent: true, opacity: 0.85 });
+    var ghost = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), gmat); ghost.position.set(0, 1.2, -0.04); g.add(ghost);
+    var gl = new THREE.PointLight(0xffd766, 0.6, 1.6); gl.position.set(0, 1.2, 0.1); g.add(gl);
+    var q4 = qr(0.075); q4.position.set(w / 2 - 0.08, 0.75, d / 2 + 0.004); g.add(q4);
+  }
+  else if (it.type === "screen"){
+    if (it.wall){
+      var fr = add(box(w, d, 0.04, mat(0x15181c))); fr.position.set(0, 1.45, 0.03);
+      var s1 = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.05, d - 0.05), screenMaterial(it, w - 0.05, d - 0.05, 0x86a4ff)); s1.position.set(0, 1.45, 0.0515); g.add(s1);
+      var q5 = qr(0.09); q5.position.set(w / 2 + 0.1, 1.25, 0.012); g.add(q5);
+    } else {
+      var post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 12), mat(0x2a313a))); post.position.y = 0.5;
+      var foot = add(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.02, 24), mat(0x2a313a))); foot.position.y = 0.01;
+      var tb = add(box(w, 0.02, d, mat(0x15181c))); tb.position.y = 1.05; tb.rotation.x = 0.5;
+      var s2 = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.04, d - 0.04), screenMaterial(it, w - 0.04, d - 0.04, 0x86a4ff));
+      s2.rotation.x = -Math.PI / 2 + 0.5; s2.position.set(0, 1.064, 0.006); g.add(s2);
+    }
+  }
+  else if (it.type === "wall"){
+    var wl = add(box(w, d, 0.06, mat(0x15181c))); wl.position.y = d / 2;
+  }
+
+  if (it.anchor){
+    var bd = badge(it.st, col); bd.position.set(0, it.type === "holo" ? 2.0 : 1.95, 0); g.add(bd);
+  }
+  var r = Math.max(w, it.type === "panel" || it.type === "wall" ? 0.3 : d) * 0.75 + 0.12;
+  var ringSel = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.035, 48), new THREE.MeshBasicMaterial({ color: 0xd9b24a, side: THREE.DoubleSide }));
+  ringSel.rotation.x = -Math.PI / 2; ringSel.position.y = 0.015; ringSel.visible = false; g.add(ringSel);
+  g.userData.ring = ringSel; g.userData.id = it.id;
+  solid.forEach(function(m){ m.userData.id = it.id; pickables.push(m); });
+  if (it.opt) g.traverse(function(o){ if (o.isMesh && o.material && !o.userData.keep && o !== ringSel){ o.material.transparent = true; o.material.opacity = 0.5; } });
+  place(g, it); return g;
+}
+function place(g, it){ g.position.set(it.pos[0], 0, it.pos[1]); g.rotation.y = THREE.MathUtils.degToRad(it.rot); }
+function buildItems(){
+  CONFIG.items.forEach(function(it){ var g = buildItem(it); itemGroups[it.id] = g; scene.add(g); });
+}
+function itemById(id){ for (var i = 0; i < CONFIG.items.length; i++) if (CONFIG.items[i].id === id) return CONFIG.items[i]; return null; }
+
+/* ============================ Oberfläche ============================ */
+function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+function buildUI(){
+  var box0 = document.getElementById("stations");
+  STATIONS.forEach(function(s, ix){
+    var b = el("button", "st"); b.type = "button"; b.dataset.st = s.n;
+    var d = el("span", "dot", String(s.n)); d.style.background = s.col;
+    var t = el("span"); t.appendChild(el("b", null, s.de)); t.appendChild(el("span", "d", s.it));
+    b.appendChild(d); b.appendChild(t);
+    b.addEventListener("click", function(){ goStation(ix); });
+    box0.appendChild(b);
+  });
+  var lg = document.getElementById("legend");
+  Object.keys(TYPES).forEach(function(k){ var r = el("div"); var i = el("i"); i.style.background = TYPES[k].col; r.appendChild(i); r.appendChild(document.createTextNode(TYPES[k].it)); lg.appendChild(r); });
+
+  document.querySelectorAll("#views button").forEach(function(b){ b.addEventListener("click", function(){ setView(b.dataset.view); }); });
+  document.getElementById("prevBtn").addEventListener("click", function(){ goStation((tourIx + STATIONS.length - 1) % STATIONS.length); });
+  document.getElementById("nextBtn").addEventListener("click", function(){ goStation((tourIx + 1) % STATIONS.length); });
+
+  ["rw","rd","rh"].forEach(function(id, i){
+    var inp = document.getElementById(id), key = ["w","d","h"][i]; inp.value = CONFIG.room[key];
+    inp.addEventListener("change", function(){
+      var v = parseFloat(inp.value); if (!isFinite(v)) { inp.value = CONFIG.room[key]; return; }
+      v = Math.min(parseFloat(inp.max), Math.max(parseFloat(inp.min), v)); inp.value = v;
+      CONFIG.room[key] = v; buildRoom(); refreshCfg(); hud();
+    });
+  });
+  var mv = document.getElementById("moveBtn");
+  mv.addEventListener("click", function(){ moving = !moving; mv.setAttribute("aria-pressed", String(moving)); if (moving) setView("plan"); hint(); });
+  document.getElementById("rotBtn").addEventListener("click", function(){
+    var it = itemById(selectedId); if (!it) return; it.rot = (it.rot + 15) % 360; place(itemGroups[it.id], it); refreshCfg(); showDetail(it);
+  });
+  document.getElementById("cfgBtn").addEventListener("click", function(){ var bx = document.getElementById("cfgBox"); bx.hidden = !bx.hidden; refreshCfg(); });
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    var ta = document.getElementById("cfgText"), msg = document.getElementById("copyMsg");
+    function manual(){ ta.focus(); ta.select(); msg.textContent = "Text markiert: mit Strg/Cmd+C kopieren."; }
+    try { navigator.clipboard.writeText(ta.value).then(function(){ msg.textContent = "Kopiert."; }, manual); } catch (e) { manual(); }
+  });
+  hud();
+}
+function refreshCfg(){
+  var out = { room: CONFIG.room, door: CONFIG.door, dark: CONFIG.dark, items: CONFIG.items.map(function(i){ return { id: i.id, pos: [Math.round(i.pos[0] * 100) / 100, Math.round(i.pos[1] * 100) / 100], rot: i.rot }; }) };
+  document.getElementById("cfgText").value = JSON.stringify(out, null, 1);
+}
+function hud(){
+  var R = CONFIG.room, n = { v:0, s:0, t:0, p:0 };
+  CONFIG.items.forEach(function(i){ if (i.type === "vitrine") n.v++; if (i.type === "screen" || i.type === "holo") n.s++; if (i.type === "plinth") n.t++; if (i.type === "panel") n.p++; });
+  document.getElementById("hud").textContent = "Raum " + String(R.w).replace(".", ",") + " × " + String(R.d).replace(".", ",") + " m = " + (R.w * R.d).toFixed(1).replace(".", ",") + " m²  ·  Raster 1 m  ·  " + n.v + " Vitrinen, " + n.s + " Hologramm/Bildschirme, " + n.t + " 3D-Drucke, " + n.p + " Poster";
+}
+function hint(){
+  var h = document.getElementById("viewHint");
+  if (mode === "plan") h.textContent = moving ? "Element ziehen, um es zu verschieben (Raster 5 cm)." : "Ansicht von oben mit 1-m-Raster. Ziehen, um die Ansicht zu verschieben.";
+  else if (mode === "tour") h.textContent = "Augenhöhe 1,6 m. Mit Weiter und Zurück oder über die Stationsliste.";
+  else h.textContent = "Ziehen zum Drehen, Mausrad zum Zoomen. Element anklicken für Details.";
+}
+
+function showDetail(it){
+  var d = document.getElementById("detail"); d.textContent = "";
+  var s = stn(it.st);
+  d.appendChild(el("h3", null, it.name));
+  var c1 = el("span", "chip", "Station " + s.n + " · " + s.de); c1.style.borderColor = s.col; c1.style.color = s.col; d.appendChild(c1);
+  d.appendChild(el("span", "chip", TYPES[it.type].it));
+  if (it.type === "vitrine" || it.type === "plinth" || it.type === "holo") d.appendChild(el("span", "chip", "QR → Sketchfab"));
+  if (it.opt) d.appendChild(el("span", "chip", "Optional"));
+  d.appendChild(el("span", "chip", it.size[0].toString().replace(".", ",") + " × " + it.size[1].toString().replace(".", ",") + " m · " + it.rot + "°"));
+  d.appendChild(el("p", null, it.it));
+  if (it.fa) d.appendChild(el("p", "do", "Besucher:in: " + it.fa));
+}
+function select(id, fly){
+  if (selectedId && itemGroups[selectedId]) itemGroups[selectedId].userData.ring.visible = false;
+  selectedId = id; var it = itemById(id); if (!it) return;
+  itemGroups[id].userData.ring.visible = true; showDetail(it); markStation(it.st);
+  if (fly && mode === "3d"){
+    var p = itemGroups[id].position, dir = camera.position.clone().sub(controls.target).setLength(3.2);
+    flyTo([p.x + dir.x, Math.max(1.6, p.y + dir.y), p.z + dir.z], [p.x, 1.0, p.z]);
+  }
+}
+function markStation(n){
+  document.querySelectorAll(".st").forEach(function(b){ b.setAttribute("aria-current", String(Number(b.dataset.st) === n)); });
+}
+
+/* ============================ Ansichten ============================ */
+function setView(v, instant){
+  mode = v;
+  document.querySelectorAll("#views button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.dataset.view === v)); });
+  document.getElementById("tourBar").classList.toggle("on", v === "tour");
+  var R = CONFIG.room, far = Math.max(R.w, R.d);
+  if (v !== "plan" && moving){ moving = false; document.getElementById("moveBtn").setAttribute("aria-pressed", "false"); }
+  controls.enableRotate = v !== "plan";
+  controls.screenSpacePanning = v === "plan";
+  if (v === "3d") flyTo([far * 0.72, far * 0.8, far * 0.95], [0, 0.6, 0], instant);
+  if (v === "plan") flyTo([0, far * 1.25, 0.01], [0, 0, 0], instant);
+  if (v === "tour") goStation(tourIx);
+  hint();
+}
+function goStation(ix){
+  tourIx = ix; var s = STATIONS[ix]; markStation(s.n);
+  if (mode === "tour") flyTo(s.cam, s.tgt);
+  else if (mode === "3d") flyTo([s.tgt[0] + (s.cam[0] - s.tgt[0]) * 1.6 + 1.2, 3.6, s.tgt[2] + (s.cam[2] - s.tgt[2]) * 1.6 + 1.2], [s.tgt[0], 0.9, s.tgt[2]]);
+  var main = null; CONFIG.items.forEach(function(i){ if (i.st === s.n && !main) main = i; if (i.st === s.n && i.anchor) main = i; });
+  if (main) { if (selectedId && itemGroups[selectedId]) itemGroups[selectedId].userData.ring.visible = false; selectedId = main.id; itemGroups[main.id].userData.ring.visible = true; showDetail(main); }
+}
+function flyTo(pos, tgt, instant){
+  var p1 = new THREE.Vector3(pos[0], pos[1], pos[2]), t1 = new THREE.Vector3(tgt[0], tgt[1], tgt[2]);
+  if (instant || reduceMotion){ camera.position.copy(p1); controls.target.copy(t1); controls.update(); tween = null; return; }
+  tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: p1, t1: t1, t: 0, start: performance.now() };
+}
+
+/* ============================ Zeiger ============================ */
+var ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), down = null, drag = null, floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function setPtr(e){ var r = canvas.getBoundingClientRect(); ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ptr, camera); return r; }
+function pick(e){ setPtr(e); var hit = ray.intersectObjects(pickables, false); return hit.length ? hit[0].object.userData.id : null; }
+function onDown(e){
+  down = { x: e.clientX, y: e.clientY }; tween = null;
+  if (mode === "plan" && moving){ var id = pick(e); if (id){ drag = id; controls.enabled = false; select(id, false); } }
+}
+function onMove(e){
+  var tip = document.getElementById("tip");
+  if (drag){
+    setPtr(e); var p = new THREE.Vector3(); if (!ray.ray.intersectPlane(floorPlane, p)) return;
+    var it = itemById(drag), R = CONFIG.room;
+    it.pos[0] = Math.max(-R.w / 2 + 0.04, Math.min(R.w / 2 - 0.04, Math.round(p.x * 20) / 20));
+    it.pos[1] = Math.max(-R.d / 2 + 0.04, Math.min(R.d / 2 - 0.04, Math.round(p.z * 20) / 20));
+    place(itemGroups[drag], it); tip.style.display = "none"; return;
+  }
+  if (e.pointerType === "touch") return;
+  var id = pick(e), r = canvas.getBoundingClientRect();
+  if (id){ tip.textContent = itemById(id).name; tip.style.left = (e.clientX - r.left) + "px"; tip.style.top = (e.clientY - r.top) + "px"; tip.style.display = "block"; canvas.style.cursor = "pointer"; }
+  else { tip.style.display = "none"; canvas.style.cursor = mode === "plan" ? "move" : "grab"; }
+}
+function onUp(e){
+  if (drag){ drag = null; controls.enabled = true; refreshCfg(); showDetail(itemById(selectedId)); down = null; return; }
+  if (!down || e.target !== canvas) { down = null; return; }
+  var moved = Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y); down = null;
+  if (moved < 6){ var id = pick(e); if (id) select(id, true); }
+}
+
+/* ============================ Schleife ============================ */
+var last = 0;
+function loop(ts){
+  var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+  if (tween){
+    tween.t = Math.min(1, (ts - tween.start) / 1100); var k = tween.t * tween.t * (3 - 2 * tween.t);
+    camera.position.lerpVectors(tween.p0, tween.p1, k); controls.target.lerpVectors(tween.t0, tween.t1, k);
+    if (tween.t >= 1) tween = null;
+  }
+  if (!reduceMotion) for (var id in itemGroups){ var sp = itemGroups[id].userData.spin; if (sp) sp.rotation.y += dt * (sp.userData.speed || 0.9); }
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

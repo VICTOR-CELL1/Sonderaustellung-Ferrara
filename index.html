@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporäre digitale Ausstellung: Konzept und Material</title>
+<meta name="description" content="Konzept einer temporären digitalen Ausstellung der Archäologischen Sammlung der Universität Zürich: eine attische Kanne, eine etruskische Goldplatte und ein Stater des Kroisos, mit Zeichnung, Videos, 3D-Modellen und virtuellem Rundgang.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: schmale Lesespalte, drei Stationen untereinander, Bildplätze als Raster */
+  --bg:#f1f3f4; --surface:#ffffff; --ink:#15232c; --muted:#56666f; --line:#d5dcdf;
+  --accent:#1f5f6b; --gold:#9a7418; --soft:#e4ecee;
+  --display:'Source Serif 4',Georgia,'Times New Roman',serif;
+  --body:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1a20; --surface:#17252d; --ink:#e7eef0; --muted:#9bacb4; --line:#2b3d46;
+  --accent:#6fb8c6; --gold:#d3a93f; --soft:#1d2f38; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f1a20; --surface:#17252d; --ink:#e7eef0; --muted:#9bacb4; --line:#2b3d46;
+  --accent:#6fb8c6; --gold:#d3a93f; --soft:#1d2f38; color-scheme:dark;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--body)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2;margin:0}
+a{color:var(--accent)}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+</style>
+</head>
+<body>
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px}
+.nav a{flex:0 0 auto;text-decoration:none;color:var(--ink);padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:15px}
+.nav a:hover,.nav a:focus-visible{border-color:var(--accent);outline:none;background:var(--soft)}
+.hero{padding:44px 0 28px}
+.hero .kicker{color:var(--muted);font-size:15px;margin:0 0 10px}
+.hero h1{font-size:clamp(30px,6vw,46px);margin-bottom:14px}
+.hero p.lede{font-size:19px;max-width:60ch;margin:0}
+.hero p.lede+p.lede{margin-top:14px}
+</style>
+<nav class="nav" aria-label="Stationen"><div class="wrap">
+  <a href="#kanne">Kanne des Schuwalow-Malers</a>
+  <a href="#platte">Goldene Anhängerplatte</a>
+  <a href="#muenze">Stater des Kroisos</a>
+  <a href="#raum">Ausstellungsraum</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <p class="kicker">Archäologische Sammlung der Universität Zürich</p>
+  <h1>Temporäre digitale Ausstellung</h1>
+  <p class="lede">Diese temporäre digitale Ausstellung zeigt drei Objekte aus der Archäologischen Sammlung der Universität Zürich: eine attisch-rotfigurige Kanne, einen Stater des Kroisos und eine etruskische Anhängerplatte aus Gold. Jedes Objekt hat eine eigene Station. Die Leitfrage lautet: Was sieht eine Archäologin oder ein Archäologe am Objekt, das man in der Vitrine nicht erkennt?</p>
+  <p class="lede">Die Antwort liefern digitale Methoden. Aus 3D-Modellen entstehen Abrollungen, Ortho-Mosaike und archäologische Zeichnungen. Sie machen Bilder, Spuren und Details lesbar, die am Original verborgen bleiben: das Bild rund um die Kanne, das Graffito unter ihrem Fuss, die winzige Granulation des Goldes, die Gestaltung einer Münze von wenigen Gramm. Vorgesehen sind ausserdem Dinge zum Anfassen und Drehen, etwa der 3D-Druck des Kannenfusses oder der 15-fach vergrösserte Stater auf einem drehbaren Zapfen.</p>
+  <p class="lede">Die digitalen Mittel ersetzen das Original nicht. Sie ergänzen es und machen die Arbeit der Archäologie nachvollziehbar: Dokumentieren, Vergleichen, Zeichnen und Deuten. Die Ausstellung ist ein Studienprojekt. Sie wurde als Konzept entwickelt und wird vorerst nicht physisch aufgebaut. Diese Seite zeigt das dafür entstandene digitale Material: Zeichnung, Videos, Abrollung und 3D-Modelle, dazu einen <a href="#raum">virtuellen Rundgang</a> durch den geplanten Raum. Die Kanne und ihr Fuss lassen sich zusätzlich über QR-Codes als 3D-Modelle auf Sketchfab betrachten.</p>
+</div></header>
+
+<style>
+.station{padding:36px 0 18px;border-top:1px solid var(--line)}
+.station .inv{display:inline-block;font-size:14px;letter-spacing:.04em;color:var(--muted);margin:0 0 8px}
+.station h2{font-size:clamp(26px,4.6vw,34px);margin-bottom:6px}
+.station .sub{color:var(--muted);margin:0 0 22px;font-size:18px}
+.facts{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0 0 26px;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.facts dt{color:var(--muted);font-size:15px}
+.facts dd{margin:0}
+.station h3{font-size:21px;margin:26px 0 8px}
+.station p{max-width:65ch;margin:0 0 12px}
+.on-site{background:var(--soft);border-radius:8px;padding:14px 18px;margin:22px 0}
+.on-site h3{margin:0 0 6px;font-size:18px}
+.on-site ul{margin:0;padding-left:20px}
+.on-site li{margin:3px 0}
+.btn{display:inline-block;padding:9px 16px;border-radius:6px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;font-weight:600;font-size:15px}
+.btn.off{border-style:dashed;color:var(--muted);border-color:var(--line);cursor:default}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 6px}
+.lit{font-size:15px;color:var(--muted)}
+.lit h3{font-size:17px;color:var(--ink)}
+.lit p{max-width:none}
+.gold .inv{color:var(--gold)}
+.gold h2{border-left:4px solid var(--gold);padding-left:12px}
+@media (max-width:520px){.facts{grid-template-columns:1fr;gap:0}.facts dt{margin-top:8px}}
+</style>
+<style>
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:18px 0}
+.figs figure{margin:0}
+.figs img{display:block;width:100%;height:auto;border-radius:6px;background:var(--surface)}
+.qrbox{display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin:22px 0;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.qrbox img{width:160px;height:160px;border-radius:4px;background:#fff;flex:0 0 auto}
+.qrbox h3{margin:0 0 6px!important}
+.qrbox>div{flex:1 1 240px;min-width:0}
+.figs figure.wide{grid-column:1/-1}
+.figs figure.tall{max-width:420px}
+.figs figcaption{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.4}
+.ph{aspect-ratio:4/3;display:grid;place-items:center;text-align:center;border:1.5px dashed var(--line);border-radius:6px;background:var(--surface);color:var(--muted);font-size:14px;padding:10px}
+.pending{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding:2px 0 2px 12px;margin:12px 0}
+</style>
+<style>
+.videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:18px 0}
+.videos figure{margin:0}
+.videos video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:6px;background:#000}
+.videos figcaption{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.4}
+.figs figure.coin{grid-column:1/-1;max-width:560px}
+.roomframe{margin:16px 0 8px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#171c22}
+.roomframe iframe{display:block;width:100%;height:760px;border:0}
+@media (max-width:520px){.roomframe iframe{height:680px}}
+</style>
+
+<main>
+<!-- ============ STATION 1: KANNE ============ -->
+<section class="station" id="kanne"><div class="wrap">
+  <span class="inv">Inv. 3637</span>
+  <h2>Der Tod des Orpheus</h2>
+  <p class="sub">Attisch rotfigurige Kanne des Schuwalow-Malers</p>
+
+  <dl class="facts">
+    <dt>Form</dt><dd>Oinochoe (Weinkanne), Typus IV</dd>
+    <dt>Technik</dt><dd>Attisch rotfigurig</dd>
+    <dt>Datierung</dt><dd>um 430–425 v. Chr.</dd>
+    <dt>Höhe</dt><dd>22,4 cm mit Henkel, 19,4 cm bis zur Mündung</dd>
+    <dt>Fuss</dt><dd>Durchmesser 7,9 cm</dd>
+    <dt>Fundort</dt><dd>angeblich Spina (Angabe des Händlers)</dd>
+    <dt>Erwerb</dt><dd>1978, Archäologisches Institut der Universität Zürich</dd>
+  </dl>
+
+  <div class="figs">
+    <figure class="tall"><img src="img/kanne-gesamt.jpg" alt="Attisch rotfigurige Kanne mit der Szene des Orpheus-Todes, Seitenansicht mit Henkel" width="879" height="1200"><figcaption>Die Kanne, Inv. 3637. Foto: Archäologische Sammlung der Universität Zürich</figcaption></figure>
+  </div>
+  <div class="figs">
+    <figure class="wide"><img src="img/abrollung-kanne.jpg" alt="Abrollung des Bildfrieses: links eine Thrakerin mit Bratspiess, in der Mitte der gestürzte Orpheus mit Leier und Lorbeer, rechts eine Thrakerin mit Mörserkeule" width="1960" height="691"><figcaption>Abrollung des Bildes aus dem 3D-Modell: Thrakerin mit Bratspiess, Orpheus mit Leier, Thrakerin mit Mörserkeule. Links und rechts der Henkelschmuck.</figcaption></figure>
+  </div>
+
+  <h3>Die Szene</h3>
+  <p>Orpheus, der thrakische Sänger, ist zu Boden gestürzt. Mit dem linken Fuss sucht er Halt, das rechte Bein hängt in der Luft. Er schwingt die Leier wie ein Schwert, eine Geste, die auf Vasenbildern den Unterlegenen kennzeichnet.</p>
+  <p>Von links stürmt eine Thrakerin mit einem Bratspiess heran. Von der anderen Seite eilt eine zweite herbei, die eine grosse hölzerne Mörserkeule hebt. Die Keule verdeckt die Hälfte ihres Gesichts. Noch hat keine der Frauen Orpheus berührt.</p>
+
+  <h3>Der Mythos</h3>
+  <p>Nach dem Tod Eurydikes zog sich Orpheus in das Pangaion-Gebirge zurück. Seine Leier zog Tiere und Pflanzen an. Auch die thrakischen Männer waren so gebannt, dass sie ihre Frauen vernachlässigten. Aus Wut griffen die Frauen nach den nächstliegenden Gegenständen und gingen auf den Sänger los. Ein junger Lorbeerbusch, der in die Wildnis gefolgt ist, zeigt den Ort an. Auf Bildern dieses Malers ist das ungewöhnlich.</p>
+
+  <h3>Ein seltenes Bild</h3>
+  <p>Der Schuwalow-Maler hat nur dieses eine Bild vom Tod des Orpheus gemalt. Er wählte aus reicheren Bildvarianten die zwei Hauptfiguren aus und fügte die Frau mit der Mörserkeule hinzu, die in diesem Zusammenhang selten vorkommt. Orpheus, ein Sohn Apollons, ist deutlicher als auf früheren Vasen wie ein zweiter Apollon gezeichnet und deutlich mit Lorbeer bekränzt. Sein Tod erinnert aber auch an den des Pentheus, den rasende Frauen zerrissen. Damit hat er auch eine dionysische Seite. Die Kanne gehört zu den spätesten Darstellungen des Themas im 5. Jahrhundert v. Chr.</p>
+
+  <h3>Das Ornament</h3>
+  <p>Das Bildfeld wird von einem Mäander begrenzt, der nach drei Gliedern von einer Schachbrettplatte unterbrochen wird. Am Halsansatz sitzt ein punktierter Eierstab. Zwischen Henkel und Mäander stehen zwei Palmetten, die zwei liegende Spiralen und zwei hängende Lotosblüten einrahmen. Dieses Henkelornament stammt von einer zweiten Hand der Werkstatt. Der Maler der Figuren und der Maler der Ornamente waren in dieser Athener Kannenwerkstatt nicht dieselbe Person.</p>
+
+  <h3>Zustand</h3>
+  <p>Ein Fehlbrand hat die linke Seite und den Henkel rot verfärbt. Die Relieflinien der drei Figuren sind stark berieben oder abgesplittert, und der rote Überzug, der Miltos, ist fast ganz verschwunden. Solche Schäden sind bei Vasen aus Spina häufig. Die Kanne wurde aus grossen Fragmenten zusammengesetzt.</p>
+
+  <h3>Das Graffito unter dem Fuss</h3>
+  <p>Auf der Unterseite des Fusses hat ein griechischer Händler die Buchstaben ΛΗΚΔ eingeritzt. A. W. Johnston liest sie versuchsweise als Abkürzung für «10 Lekythen». Er hält diese Lesung selbst für unsicher: Es fehlt ein Punkt zwischen Abkürzung und Zahl, und die Abkürzung ist von keiner anderen Kanne bekannt. Die Form des Lambdas könnte auf einen Händler von den griechischen Inseln hinweisen.</p>
+
+  <div class="figs">
+    <figure><img src="img/graffito-zeichnung.png" alt="Umzeichnung des Graffitos unter dem Fuss: die Buchstaben Lambda, Eta, Kappa und Delta, eingeritzt in der Standfläche" width="398" height="159"><figcaption>Das Graffito, Zeichnung von A. Lezzi-Hafter (ASUZ 10, 1986, Textabb. 1, Massstab 1:1)</figcaption></figure>
+    <figure><img src="img/fuss-unterseite.jpg" alt="3D-Modell des Fusses von unten, am unteren Rand ist das Graffito schwach zu erkennen" width="770" height="805"><figcaption>3D-Modell des Fusses von unten. Am unteren Rand ist das Graffito zu erkennen.</figcaption></figure>
+    <figure><img src="img/fuss-graffito-detail.jpg" alt="Ausschnitt des Fussmodells mit verstärktem Kontrast, die eingeritzten Linien des Graffitos sind sichtbar" width="1025" height="475"><figcaption>Ausschnitt mit dem Graffito, Kontrast nachträglich verstärkt</figcaption></figure>
+  </div>
+
+  <div class="on-site">
+    <h3>Im Ausstellungskonzept</h3>
+    <ul>
+      <li>Poster: Abrollung des Bildes und die Inschrift unter dem Fuss (MSII-Filter)</li>
+      <li>3D-Druck des Fusses der Kanne</li>
+      <li>QR-Codes zu den 3D-Modellen von Kanne und Fuss auf Sketchfab</li>
+    </ul>
+  </div>
+
+  <div class="qrbox">
+    <img src="img/qr-kanne.svg" alt="QR-Code zum 3D-Modell der Kanne auf Sketchfab" width="160" height="160">
+    <div>
+      <h3>Die Kanne in 3D</h3>
+      <p>Scannen Sie den QR-Code oder öffnen Sie das Modell direkt. Das Modell zeigt die Kanne zusammen mit ihrem Fuss. Sie können es drehen und die Annotationen anklicken.</p>
+      <p><a class="btn" href="https://sketchfab.com/3d-models/kanne-mit-fuss-9c116d2906024944be3cefdc07503a2a" target="_blank" rel="noopener">3D-Modell auf Sketchfab ansehen</a></p>
+    </div>
+  </div>
+
+  <div class="qrbox">
+    <img src="img/qr-fuss.svg" alt="QR-Code zum 3D-Modell des Kannenfusses auf Sketchfab" width="160" height="160">
+    <div>
+      <h3>Das Graffito in 3D</h3>
+      <p>Scannen Sie den QR-Code oder öffnen Sie das Modell direkt. Das Modell zeigt den Fuss der Kanne von unten. Sie können es drehen und das Graffito aus jedem Winkel betrachten.</p>
+      <p><a class="btn" href="https://sketchfab.com/3d-models/kanne-des-schuwalow-malers-graffito-99f560e67c99466081ca19fb2597b9ac" target="_blank" rel="noopener">3D-Modell auf Sketchfab ansehen</a></p>
+    </div>
+  </div>
+
+  <div class="lit">
+    <h3>Literatur</h3>
+    <p>A. Lezzi-Hafter, Der Tod des Orpheus auf einer Kanne des Schuwalow-Malers, Archäologische Sammlung der Universität Zürich 10 (ASUZ 10), 1986, 90–94 Taf. 16.<br>
+    A. Lezzi-Hafter, Der Schuwalow-Maler. Eine Kannenwerkstatt der Parthenonzeit, Kerameus 2, Mainz 1976.</p>
+    <h3>Weiterführende Literatur</h3>
+    <p>J. D. Beazley, Attic Red-Figure Vase-Painters, 2. Aufl., Oxford 1963.<br>
+    Lexicon Iconographicum Mythologiae Classicae (LIMC) VII, s. v. Orpheus, Nr. 49 (Taf. 63).<br>
+    T. H. Carpenter, Art and Myth in Ancient Greece, London 1991.<br>
+    Beazley Archive Pottery Database, Vase Nr. 16089: <a href="https://www.carc.ox.ac.uk/record/0E484848-587D-40C9-8835-46A6BAD7C008" target="_blank" rel="noopener">Eintrag zur Kanne in Zürich</a>.</p>
+  </div>
+</div></section>
+
+<!-- ============ STATION 2: ANHÄNGERPLATTE ============ -->
+<section class="station gold" id="platte"><div class="wrap">
+  <span class="inv">Inv. 4998</span>
+  <h2>Anhängerplatte aus Gold</h2>
+  <p class="sub">Etruskisch, nur digital ausgestellt</p>
+
+  <dl class="facts">
+    <dt>Material</dt><dd>Gold</dd>
+    <dt>Technik</dt><dd>Granulation</dd>
+    <dt>Kultur</dt><dd>etruskisch</dd>
+    <dt>Datierung</dt><dd>650–600 v. Chr.</dd>
+  </dl>
+
+  <h3>Ein Objekt ohne Original</h3>
+  <p>Gegenstände aus Gold stellen Museen vor eine besondere Frage: Wie zeigt man ein Stück, dessen Materialwert ein Sicherheitsrisiko ist? Diese Station beantwortet sie mit einem Experiment. Die Anhängerplatte wird ausschliesslich digital gezeigt. Das Original ist nicht Teil der Ausstellung.</p>
+
+  <div class="figs">
+    <figure class="wide"><img src="img/ortho-platte.jpg" alt="Ortho-Mosaik der Anhängerplatte, Ausschnitt: ein Löwe in Relief, umgeben von Mäanderband, Dreiecksfries und feiner Granulation" width="1500" height="1022"><figcaption>Ortho-Mosaik der Anhängerplatte (Ausschnitt): Löwe, Mäanderband und Granulation. Die Granulation besteht aus winzigen Goldkügelchen, die Linien und Flächen nachzeichnen.</figcaption></figure>
+  </div>
+
+  <h3>Warum ein «Hologramm»?</h3>
+  <p>Im Konzept zeigt ein Monitor das 3D-Modell der Platte vor schwarzem Hintergrund. In einer Pyramide aus durchsichtigem Kunststoff spiegeln sich vier Ansichten des Modells, sodass die Platte frei im Raum zu schweben scheint. Dieser Effekt heisst «Pepper's Ghost». Giovanni Battista della Porta beschrieb ihn 1584, John Henry Pepper machte ihn im 19. Jahrhundert im Theater bekannt (Pietroni u. a. 2019). Ein Hologramm im physikalischen Sinn ist es nicht, denn ein solches wird mit Laserlicht aufgezeichnet. Auch die Fachliteratur trennt beide Verfahren.</p>
+  <p>Museen setzen diesen Effekt ein, weil digitale Angebote sonst oft neben den Objekten stehen, statt mit ihnen zu arbeiten (Pietroni u. a. 2019). In der zitierten Studie steht das Original in der Vitrine, und das Bild legt sich darüber. Hier fehlt das Original. Das Modell steht allein, dafür lässt sich die Granulation vergrössert zeigen. Das Original wird dadurch nicht ersetzt, sondern dokumentiert.</p>
+
+
+  <div class="videos">
+    <figure>
+      <video controls muted loop playsinline preload="metadata" poster="video/goldplatte-hologramm.jpg" aria-label="Hologramm-Video: vier Ansichten der sich drehenden Anhängerplatte auf schwarzem Grund"><source src="video/goldplatte-hologramm.mp4" type="video/mp4"></video>
+      <figcaption>Das Video für die Pyramide: vier Ansichten der sich drehenden Platte auf schwarzem Grund. Im Spiegel der Pyramide setzen sie sich zu einem schwebenden Bild zusammen.</figcaption>
+    </figure>
+    <figure>
+      <video controls muted loop playsinline preload="metadata" poster="video/goldplatte-drehung.jpg" aria-label="Video der sich langsam hin und her drehenden Anhängerplatte"><source src="video/goldplatte-drehung.mp4" type="video/mp4"></video>
+      <figcaption>Die Platte dreht sich in einer Schleife von 12 Sekunden langsam hin und her. Das Licht fällt von der Seite, sodass das Relief lesbar wird.</figcaption>
+    </figure>
+  </div>
+
+  <div class="on-site">
+    <h3>Im Ausstellungskonzept</h3>
+    <ul>
+      <li>Monitor mit dem Hologramm-Video, gespiegelt in einer Pyramide aus durchsichtigem Kunststoff («Pepper's Ghost», siehe oben)</li>
+      <li>Wandbildschirm mit dem Video der sich drehenden Platte</li>
+      <li>Poster: Ortho-Mosaik, das den Detailreichtum der Platte zeigt</li>
+      <li>Ein Objekt zum Anfassen, das die millimetergrosse Granulation verständlich macht <span class="lit">(in Entwicklung)</span></li>
+    </ul>
+  </div>
+
+  <h3>Die Platte und ihre Granulation</h3>
+  <p>Die Platte aus Gold zeigt einen schreitenden Löwen in Relief. Auf dem Ortho-Mosaik sieht man, wie winzige Goldkügelchen die Umrisse des Löwen nachzeichnen und Bänder mit Mäander und Dreiecken füllen. Dieses Verfahren heisst Granulation: Die Kügelchen werden auf ein Goldblech gelötet. Die Technik ist im Vorderen Orient seit dem 3. Jahrtausend v. Chr. bekannt und wurde in Etrurien im 7. und 6. Jahrhundert v. Chr. meisterhaft ausgeübt (zur Technik Wolters 1981).</p>
+  <p>Eine ähnliche Granulation zeigt Goldschmuck aus der Tomba Regolini-Galassi in Cerveteri, die um 680–660 v. Chr. angelegt wurde. Dort bildet die Granulation unter anderem Mäander und Fischgrätenmuster (Musei Vaticani).</p>
+
+  <h3>Herkunft</h3>
+  <p>Die Platte stammt aus der Sammlung von Dr. Leo Mildenberg in Zürich und kam 2003 als Schenkung aus seinem Nachlass in die Archäologische Sammlung. Ein Fundort ist im Inventar nicht verzeichnet.</p>
+
+  <div class="lit"><h3>Literatur zum Objekt</h3>
+    <p>U. Gehrig (Hrsg.), Tierbilder aus vier Jahrtausenden. Antiken aus Sammlung Mildenberg, Mainz 1983, Nr. 86 (deutsche Ausgabe von A. P. Kozloff (Hrsg.), Animals in Ancient Art from the Leo Mildenberg Collection, Cleveland 1981).<br>
+    H. P. Isler, Jahresbericht (April 2002 bis März 2003), ASUZ 29, 2003, 3–8, hier 6 mit Anm. 13.<br>
+    Summa Galleries, Auktion 18.9.1981, Lot 99.</p>
+    <h3>Zur Technik</h3>
+    <p>J. Wolters, The ancient craft of granulation, Gold Bulletin 14/3, 1981, 119–129.<br>
+    J. Wolters, Die Granulation. Geschichte und Technik einer alten Goldschmiedekunst, 1983.<br>
+    Musei Vaticani, Museo Gregoriano Etrusco, Sala II, Tomba Regolini-Galassi: <a href="https://www.museivaticani.va/content/museivaticani/en/collezioni/musei/museo-gregoriano-etrusco/sala-ii--tomba-regolini-galassi/collana.html" target="_blank" rel="noopener">Halskette mit granulierten Fassungen</a>.</p>
+    <h3>Zum Effekt «Pepper's Ghost»</h3>
+    <p>E. Pietroni, D. Ferdani, M. Forlani, A. Pagano, C. Rufa, Bringing the Illusion of Reality Inside Museums. A Methodological Proposal for an Advanced Museology Using Holographic Showcases, Informatics 6/1, 2019, 2, <a href="https://doi.org/10.3390/informatics6010002" target="_blank" rel="noopener">doi:10.3390/informatics6010002</a>.</p></div>
+</div></section>
+
+<!-- ============ STATION 3: MÜNZE ============ -->
+<section class="station" id="muenze"><div class="wrap">
+  <span class="inv">Inv. 4436</span>
+  <h2>Stater des Kroisos</h2>
+
+  <dl class="facts">
+    <dt>Objekt</dt><dd>Stater des Kroisos</dd>
+    <dt>Material</dt><dd>Silber, geprägt</dd>
+    <dt>Datierung</dt><dd>561–546 v. Chr.</dd>
+    <dt>Herstellung</dt><dd>Lydien, ostgriechisch</dd>
+    <dt>Gewicht</dt><dd>über 10,7 g (schwerer Münzfuss)</dd>
+    <dt>Erhaltung</dt><dd>vorzüglich</dd>
+  </dl>
+
+  <h3>Die Münze</h3>
+  <p>Die Vorderseite zeigt die einander zugewandten Vorderteile eines Löwen und eines Stiers. Auf der Rückseite sind zwei vertiefte Quadrate eingeprägt, das grössere auf der Seite des Löwen. Dieses Bild trägt eine ganze Münzserie, die mit König Kroisos von Lydien (561–546 v. Chr.) verbunden wird.</p>
+
+  <div class="figs">
+    <figure class="coin"><a href="img/zeichnung-muenze.png"><img src="img/zeichnung-muenze.png" alt="Archäologische Zeichnung der Münzvorderseite: Löwenprotome links, Stierprotome rechts, einander zugewandt, mit Legende zu den Linienarten" width="1701" height="1838"></a><figcaption>Archäologische Zeichnung der Vorderseite, Inv. 4436. Zeichnung: Vito Ferrara, 2026. Als Datei: <a href="img/zeichnung-muenze.svg">SVG</a>, <a href="img/zeichnung-muenze.pdf">PDF</a>.</figcaption></figure>
+  </div>
+
+  <h3>Die Zeichnung</h3>
+  <p>Die archäologische Zeichnung macht das Münzbild lesbar. Durchgezogene Linien geben die markanten Konturen wieder, gestrichelte Linien abgenutzte oder unsichere Partien. Im Konzept hängt sie als Poster neben der Münze, damit man das Bild des winzigen Originals mit einem Blick erfasst. Wie die Zeichnung entstanden ist, hält die schriftliche Dokumentation fest.</p>
+
+  <h3>Die Münze zum Drehen</h3>
+  <p>Im Konzept sitzt ein stark vergrösserter 3D-Druck auf einem drehbaren Zapfen. So lassen sich Vorder- und Rückseite nacheinander betrachten, und man sieht das Detail der echten, viel kleineren Münze in voller Qualität. Der Zapfen ist als Alternative zur Lupe gedacht, die Museen bei besonderen Stücken bereitstellen. Er kann auch ein jüngeres Publikum ansprechen.</p>
+
+  <h3>Kroisos und das Münzgeld</h3>
+  <p>Vor Kroisos prägte man in Lydien Münzen aus Elektron, einer natürlichen Mischung aus Gold und Silber. Unter Kroisos wurden in Sardes Gold- und Silbermünzen mit einem einheitlichen Bild ausgegeben. Herodot (1,94) hielt die Lyder für die ersten, die Gold- und Silbermünzen prägten. Die Zuweisung dieser Münzen an Kroisos und ihre genaue Datierung werden in der Forschung diskutiert. Fundmünzen aus der Zerstörungsschicht von Sardes bilden einen wichtigen Fixpunkt (Cahill/Kroll 2005).</p>
+
+  <h3>Herkunft</h3>
+  <p>Marie A. Lüscher erwarb die Münze 1976 im Zürcher Handel bei Frank Sternberg (Auktion November 1976, Nr. 115). 1993 kam sie als Legat in die Archäologische Sammlung.</p>
+
+  <div class="lit"><h3>Literatur zum Objekt</h3>
+    <p>Sternberg, Auktion November 1976, Nr. 115.</p>
+    <h3>Weiterführende Literatur</h3>
+    <p>N. D. Cahill, J. H. Kroll, New Archaic Coin Finds at Sardis, American Journal of Archaeology 109/4, 2005.<br>
+    I. A. Carradice, The «Regal» Coinage of the Persian Empire, in: ders. (Hrsg.), Coinage and Administration in the Athenian and Persian Empires, BAR International Series 343, Oxford 1987, 73–95.</p>
+  </div>
+</div></section>
+
+<!-- ============ AUSSTELLUNGSRAUM ============ -->
+<section class="station raum" id="raum"><div class="wrap">
+  <h2>Der Ausstellungsraum</h2>
+  <p class="sub">Virtueller Rundgang durch den geplanten Raum</p>
+  <p>Das Konzept verteilt die drei Objekte auf drei Stationen: <b>Gesetzt</b> (Goldplatte), <b>Geprägt</b> (Stater) und <b>Geritzt</b> (Kanne). Im 3D-Raum lassen sich Poster, Bildschirme, Vitrinen und 3D-Drucke anklicken. Die Poster, die beiden Videos der Goldplatte und die Modelle von Kanne und Fuss sind die tatsächlich entstandenen Arbeitsergebnisse. Die Münze, ihr 3D-Druck und die Platte zum Ertasten sind noch einfache Platzhalter.</p>
+  <div class="roomframe">
+    <iframe src="raum/index.html?embed" title="3D-Modell des Ausstellungsraums mit drei Stationen" loading="lazy" allow="fullscreen"></iframe>
+  </div>
+  <p class="btns"><a class="btn" href="raum/index.html" target="_blank" rel="noopener">Raum im Vollbild öffnen</a></p>
+</div></section>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);margin-top:28px;padding:22px 0 40px;color:var(--muted);font-size:15px}
+footer p{margin:0 0 6px}
+</style>
+<footer><div class="wrap">
+  <p>Die 3D-Modelle der Kanne und ihres Fusses sind auf Sketchfab abrufbar, über die QR-Codes bei dem Objekt. Die Plattform kann später geschlossen werden. Da die Ausstellung zeitlich begrenzt gedacht ist, ist das unproblematisch.</p>
+  <p>Die Ausstellung ist ein Konzept und wird vorerst nicht physisch umgesetzt. Die schriftliche Dokumentation beschreibt, wie die Objekte erfasst und bearbeitet wurden und wie das Material entstanden ist.</p>
+</div></footer>
+<script>
+(function(){
+  var vs=document.querySelectorAll(".videos video");
+  if(!vs.length||!("IntersectionObserver" in window)||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target;if(e.isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();});},{threshold:0.5});
+  vs.forEach(function(v){io.observe(v);});
+})();
+</script>
+</body>
+</html>
